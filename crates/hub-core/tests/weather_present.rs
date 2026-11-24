@@ -79,6 +79,8 @@ async fn run_parses_weather_and_present_tracks_the_focused_day_and_stale_state()
     assert_eq!(weather.now.aqi_color, "#FFFF00");
     assert_eq!(weather.now.sunrise, "06:00");
     assert_eq!(weather.now.sunset, "17:30");
+    assert_eq!(weather.now.sunrise_phase, 0.25);
+    assert_eq!(weather.now.sunset_phase, 17.5 / 24.0);
     assert!(weather.is_day);
     assert_eq!(weather.hours.len(), 24);
     assert_eq!(

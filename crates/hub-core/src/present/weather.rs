@@ -3,8 +3,8 @@ use jiff::Zoned;
 
 mod format;
 use format::{
-    aqi_view, background, clock, day_label, number, percent, speed, summary, temperature,
-    updated_time,
+    aqi_view, background, clock, day_label, day_phase, number, percent, speed, summary,
+    temperature, updated_time,
 };
 pub(super) use format::{icon, is_day_at};
 
@@ -50,6 +50,9 @@ pub struct WeatherNowView {
     pub aqi_color: String,
     pub sunrise: String,
     pub sunset: String,
+    /// Phần của ngày (0 = nửa đêm, 0.5 = trưa); 0 khi chưa biết.
+    pub sunrise_phase: f32,
+    pub sunset_phase: f32,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -184,6 +187,12 @@ fn now_view(forecast: Option<&WeatherForecast>, today: Option<&WeatherDay>) -> W
             .and_then(|day| clock(&day.sunrise))
             .unwrap_or_default(),
         sunset: today.and_then(|day| clock(&day.sunset)).unwrap_or_default(),
+        sunrise_phase: today
+            .and_then(|day| day_phase(&day.sunrise))
+            .unwrap_or_default(),
+        sunset_phase: today
+            .and_then(|day| day_phase(&day.sunset))
+            .unwrap_or_default(),
     }
 }
 

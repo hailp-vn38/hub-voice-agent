@@ -44,6 +44,8 @@ pub(super) fn apply(app: &App, view: &WeatherDataView) {
         aqi_color: color_from_hex(&view.now.aqi_color),
         sunrise: view.now.sunrise.as_str().into(),
         sunset: view.now.sunset.as_str().into(),
+        sunrise_phase: view.now.sunrise_phase,
+        sunset_phase: view.now.sunset_phase,
     });
     weather.set_hours(model(view.hours.iter().map(hour).collect()));
     weather.set_selected_day(view.selected_day.as_str().into());

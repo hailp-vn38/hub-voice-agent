@@ -1,0 +1,91 @@
+import { Theme } from "../../theme.slint";
+
+// Thước màu nằm ngang với chấm đánh dấu ở vị trí k (0..1).
+component Scale inherits Rectangle {
+    in property <float> k;
+    in property <bool> known;
+    in property <color> mark: Theme.text;
+    private property <length> u: Theme.unit;
+    height: 14 * root.u;
+    Rectangle {
+        height: 6 * root.u;
+        border-radius: self.height / 2;
+        background: @linear-gradient(90deg, Theme.done 0%, Theme.warm 50%, Theme.error 100%);
+        opacity: root.known ? 1 : 0.3;
+    }
+    if root.known: Rectangle {
+        x: root.k * (root.width - self.width);
+        width: root.height;
+        height: root.height;
+        border-radius: self.width / 2;
+        background: root.mark;
+        border-width: 3 * root.u;
+        border-color: Theme.text;
+        animate x { duration: Theme.anim-state; easing: ease-out; }
+    }
+}
+
+// Chất lượng không khí: thang AQI 0..300.
+export component AqiGauge inherits Rectangle {
+    in property <string> aqi;
+    in property <string> level;
+    in property <color> tint;
+    in property <bool> lit;
+    private property <length> u: Theme.unit;
+    private property <bool> known: root.aqi.is-float();
+    border-radius: Theme.radius-card;
+    background: root.lit ? Theme.accent.with-alpha(0.35) : Theme.card.with-alpha(0.55);
+    border-width: 1 * root.u;
+    border-color: root.lit ? Theme.accent : Theme.border.with-alpha(0.5);
+    animate background { duration: Theme.anim-state; }
+    VerticalLayout {
+        padding: 14 * root.u;
+        spacing: 10 * root.u;
+        HorizontalLayout {
+            spacing: 8 * root.u;
+            Text { text: "Không khí"; color: Theme.text-dim; font-size: Theme.type-caption; vertical-alignment: center; }
+            Rectangle { horizontal-stretch: 1; }
+            Text {
+                text: root.known ? root.level : "Chưa có dữ liệu";
+                color: Theme.text;
+                font-size: Theme.type-body;
+                font-weight: 600;
+                overflow: elide;
+            }
+            if root.known: Text { text: "AQI " + root.aqi; color: Theme.text-dim; font-size: Theme.type-body; }
+        }
+        Scale { k: root.known ? clamp(root.aqi.to-float() / 300, 0, 1) : 0; known: root.known; mark: root.tint; }
+    }
+}
+
+// Ô chỉ số: nhãn, giá trị lớn, dòng phụ; `scale` >= 0 vẽ thêm thước màu.
+export component Metric inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <string> note;
+    in property <color> tint: Theme.accent-cyan;
+    in property <float> scale: -1;
+    private property <length> u: Theme.unit;
+    border-radius: Theme.radius-card;
+    background: @linear-gradient(135deg, root.tint.with-alpha(0.16) 0%, Theme.glass 60%);
+    border-width: 1 * root.u;
+    border-color: root.tint.with-alpha(0.3);
+    clip: true;
+    VerticalLayout {
+        padding-left: 16 * root.u;
+        padding-right: 14 * root.u;
+        alignment: center;
+        spacing: 2 * root.u;
+        HorizontalLayout {
+            spacing: 8 * root.u;
+            VerticalLayout {
+                alignment: center;
+                Rectangle { width: 8 * root.u; height: self.width; border-radius: self.width / 2; background: root.tint; }
+            }
+            Text { text: root.label; color: Theme.text-dim; font-size: Theme.type-caption; overflow: elide; horizontal-stretch: 1; }
+        }
+        Text { text: root.value == "" ? "--" : root.value; color: Theme.text; font-size: Theme.type-section; font-weight: 600; overflow: elide; }
+        if root.scale >= 0: Scale { k: root.scale; known: true; mark: root.tint; }
+        if root.scale < 0: Text { text: root.note; color: Theme.text-dim; font-size: Theme.type-caption; overflow: elide; }
+    }
+}

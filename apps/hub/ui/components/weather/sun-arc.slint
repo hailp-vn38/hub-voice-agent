@@ -1,0 +1,105 @@
+import { Theme } from "../../theme.slint";
+
+// Cung mặt trời: từ mọc (trái) đến lặn (phải), chấm nắng chạy theo giờ hiện tại.
+// rise/set/phase cùng thang 0..1 của ngày (StatusBar.day-phase).
+export component SunArc inherits Rectangle {
+    in property <float> rise;
+    in property <float> set;
+    in property <float> phase;
+    in property <string> rise-text;
+    in property <string> set-text;
+    private property <length> u: Theme.unit;
+    private property <bool> known: root.set > root.rise;
+    private property <bool> up: root.known && root.phase >= root.rise && root.phase <= root.set;
+    private property <float> k: root.known ? clamp((root.phase - root.rise) / (root.set - root.rise), 0, 1) : 0;
+    private property <length> label-h: 40 * root.u * Theme.text-scale;
+    private property <float> vw: root.width / 1px;
+    private property <float> base: (root.height - root.label-h) / 1px;
+    private property <float> rx: root.vw / 2 - 14 * root.u / 1px;
+    private property <float> ry: min(root.rx * 0.8, root.base - 12 * root.u / 1px);
+    private property <float> cx: root.vw / 2;
+    private property <float> sx: root.cx - root.rx * cos(root.k * 180deg);
+    private property <float> sy: root.base - root.ry * sin(root.k * 180deg);
+    private property <string> arc-start: "M " + (root.cx - root.rx) + " " + root.base + " A " + root.rx + " " + root.ry + " 0 0 1 ";
+
+    pure function span(f: float) -> string {
+        if (f * 1440 < 60) { return round(f * 1440) + " phút"; }
+        return floor(f * 24) + " giờ " + round(mod(f * 1440, 60)) + " phút";
+    }
+
+    // Đường chân trời
+    Rectangle {
+        x: 0;
+        y: root.base * 1px;
+        width: root.width;
+        height: 1 * root.u;
+        background: @linear-gradient(90deg, Theme.border.with-alpha(0) 0%, Theme.border 20%, Theme.border 80%, Theme.border.with-alpha(0) 100%);
+    }
+    // Cả cung (mờ), phần đã đi (sáng, có nền rực)
+    Path {
+        width: root.width;
+        height: root.height;
+        viewbox-width: root.vw;
+        viewbox-height: root.height / 1px;
+        stroke: Theme.border;
+        stroke-width: 2 * root.u;
+        commands: root.arc-start + (root.cx + root.rx) + " " + root.base;
+    }
+    if root.up && root.k > 0.01: Path {
+        width: root.width;
+        height: root.height;
+        viewbox-width: root.vw;
+        viewbox-height: root.height / 1px;
+        fill: @linear-gradient(180deg, Theme.warm.with-alpha(0.32) 0%, Theme.warm.with-alpha(0) 100%);
+        commands: root.arc-start + root.sx + " " + root.sy + " L " + root.sx + " " + root.base + " Z";
+    }
+    if root.up && root.k > 0.01: Path {
+        width: root.width;
+        height: root.height;
+        viewbox-width: root.vw;
+        viewbox-height: root.height / 1px;
+        stroke: Theme.warm;
+        stroke-width: 3 * root.u;
+        commands: root.arc-start + root.sx + " " + root.sy;
+    }
+    if root.up: Rectangle {
+        x: root.sx * 1px - self.width / 2;
+        y: root.sy * 1px - self.height / 2;
+        width: 44 * root.u;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: @radial-gradient(circle, Theme.warm.with-alpha(0.6) 0%, Theme.warm.with-alpha(0) 70%);
+        Rectangle {
+            width: 16 * root.u;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: Theme.warm.brighter(0.5);
+        }
+    }
+
+    // Nhãn: mọc · còn lại · lặn
+    HorizontalLayout {
+        y: root.height - root.label-h;
+        height: root.label-h;
+        VerticalLayout {
+            alignment: center;
+            Text { text: "Mọc"; color: Theme.text-dim; font-size: Theme.type-caption; }
+            Text { text: root.rise-text; color: Theme.text; font-size: Theme.type-body; font-weight: 600; }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: !root.known ? "" : root.up ? "Còn " + root.span(root.set - root.phase) + " nắng"
+                : root.phase < root.rise ? "Mọc sau " + root.span(root.rise - root.phase) : "Mặt trời đã lặn";
+            color: root.up ? Theme.warm : Theme.text-dim;
+            font-size: Theme.type-caption;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        VerticalLayout {
+            alignment: center;
+            Text { text: "Lặn"; color: Theme.text-dim; font-size: Theme.type-caption; horizontal-alignment: right; }
+            Text { text: root.set-text; color: Theme.text; font-size: Theme.type-body; font-weight: 600; horizontal-alignment: right; }
+        }
+    }
+}

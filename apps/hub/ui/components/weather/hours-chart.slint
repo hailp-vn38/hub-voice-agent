@@ -1,61 +1,186 @@
 import { Theme } from "../../theme.slint";
 import { WeatherHour } from "../../contract/weather.slint";
+import { WeatherGlyph } from "glyph.slint";
 
-// Đường nhiệt độ 24 giờ (thang chung cả tuần), cột mưa mờ, chạm điểm xem chi tiết.
-export component HoursChart inherits Rectangle {
+// Vùng nhiệt độ 24 giờ (thang chung cả tuần), cột mưa, biểu tượng mỗi 3 giờ.
+// Chạm một giờ: con trỏ dọc + chi tiết; `now` >= 0 vẽ vạch "bây giờ".
+component HoursPlot inherits Rectangle {
     in property <[WeatherHour]> hours;
     in property <float> lo;
     in property <float> hi;
+    in property <float> now;
+    in property <float> rise;
+    in property <float> set;
+    in property <string> focus-key;
+    in property <bool> lit;
+    in-out property <int> picked;
+    private property <length> u: Theme.unit;
+    private property <int> n: max(root.hours.length, 1);
+    private property <float> step: root.width / 1px / root.n;
+    private property <float> top: 64 * root.u * Theme.text-scale / 1px;
+    private property <float> base: (root.height - 24 * root.u * Theme.text-scale) / 1px;
+    private property <float> range: max(root.hi - root.lo, 1);
+    private property <float> rain-h: 34 * root.u / 1px;
+
+    pure function px(i: int) -> float { return (i + 0.5) * root.step; }
+    pure function py(t: float) -> float { return root.top + (root.base - 8 - root.top) * (1 - (clamp(t, root.lo, root.hi) - root.lo) / root.range); }
+    pure function ty(i: int) -> float { return root.py(root.hours[clamp(i, 0, root.hours.length - 1)].temp); }
+    // Đoạn Bézier i → i+1, tiếp tuyến kiểu Catmull-Rom để đường liền mượt.
+    pure function seg(i: int) -> string {
+        return "M " + root.px(i) + " " + root.ty(i)
+            + " C " + (root.px(i) + root.step / 3) + " " + (root.ty(i) + (root.ty(i + 1) - root.ty(i - 1)) / 6)
+            + " " + (root.px(i + 1) - root.step / 3) + " " + (root.ty(i + 1) - (root.ty(i + 2) - root.ty(i)) / 6)
+            + " " + root.px(i + 1) + " " + root.ty(i + 1);
+    }
+
+    // Cột mưa sát đáy
+    for h[i] in root.hours: Rectangle {
+        x: (i * root.step + 3 * root.u / 1px) * 1px;
+        width: (root.step - 6 * root.u / 1px) * 1px;
+        y: (root.base - h.rain * root.rain-h) * 1px;
+        height: h.rain * root.rain-h * 1px;
+        border-radius: 4 * root.u;
+        background: @linear-gradient(180deg, Theme.accent-cyan.with-alpha(0.55) 0%, Theme.accent-cyan.with-alpha(0.12) 100%);
+    }
+    // Vùng dưới đường (từng đoạn), rồi đường
+    for h[i] in root.hours: Path {
+        visible: i < root.hours.length - 1;
+        width: root.width;
+        height: root.height;
+        viewbox-width: root.width / 1px;
+        viewbox-height: root.height / 1px;
+        fill: @linear-gradient(180deg, Theme.warm.with-alpha(0.38) 0%, Theme.warm.with-alpha(0.0) 100%);
+        commands: self.visible ? root.seg(i) + " L " + (root.px(i + 1) + 0.6) + " " + root.base + " L " + root.px(i) + " " + root.base + " Z" : "";
+    }
+    for h[i] in root.hours: Path {
+        visible: i < root.hours.length - 1;
+        width: root.width;
+        height: root.height;
+        viewbox-width: root.width / 1px;
+        viewbox-height: root.height / 1px;
+        stroke: Theme.warm;
+        stroke-width: 3 * root.u;
+        commands: self.visible ? root.seg(i) : "";
+    }
+
+    // Vạch "bây giờ"
+    if root.now >= 0: Rectangle {
+        x: root.now * root.width;
+        y: root.top * 1px - 8 * root.u;
+        width: 2 * root.u;
+        height: (root.base - root.top) * 1px + 8 * root.u;
+        background: @linear-gradient(180deg, Theme.accent-cyan.with-alpha(0) 0%, Theme.accent-cyan 100%);
+    }
+
+    // Mỗi 3 giờ: biểu tượng trên đầu, nhiệt độ trên điểm, giờ dưới đáy
+    for h[i] in root.hours: slot := Rectangle {
+        property <bool> on: i == root.picked || h.key == root.focus-key;
+        property <bool> mark: mod(i, 3) == 0;
+        property <float> day-at: (i + 0.5) / 24;
+        if slot.mark: WeatherGlyph {
+            x: root.px(i) * 1px - self.width / 2;
+            y: 0;
+            size: 30 * root.u;
+            live: false;
+            kind: h.icon;
+            is-day: root.set <= root.rise || (slot.day-at >= root.rise && slot.day-at < root.set);
+        }
+        if slot.mark || slot.on || h.peak: Text {
+            x: root.px(i) * 1px - self.width / 2;
+            y: root.py(h.temp) * 1px - self.height - 8 * root.u;
+            width: 48 * root.u;
+            text: round(h.temp) + "°";
+            color: h.peak || slot.on ? Theme.warm : Theme.text;
+            font-size: Theme.type-caption;
+            font-weight: 600;
+            horizontal-alignment: center;
+        }
+        if slot.mark: Text {
+            x: root.px(i) * 1px - self.width / 2;
+            y: root.height - self.height;
+            width: 56 * root.u;
+            text: h.label;
+            color: Theme.text-dim;
+            font-size: Theme.type-caption;
+            horizontal-alignment: center;
+        }
+        if slot.on: Rectangle {
+            x: root.px(i) * 1px - 1 * root.u;
+            y: root.top * 1px;
+            width: 2 * root.u;
+            height: (root.base - root.top) * 1px;
+            background: Theme.text.with-alpha(0.35);
+        }
+        if slot.on || h.peak: Rectangle {
+            x: root.px(i) * 1px - self.width / 2;
+            y: root.py(h.temp) * 1px - self.height / 2;
+            width: slot.on ? 16 * root.u : 10 * root.u;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: Theme.warm;
+            border-width: slot.on && root.lit ? 3 * root.u : 2 * root.u;
+            border-color: Theme.text;
+        }
+    }
+    for h[i] in root.hours: TouchArea {
+        x: i * root.step * 1px;
+        width: root.step * 1px;
+        clicked => { root.picked = i; }
+    }
+}
+
+// Thẻ 24 giờ: tiêu đề + chi tiết giờ đã chạm, vùng biểu đồ bên dưới.
+export component HoursCard inherits Rectangle {
+    in property <[WeatherHour]> hours;
+    in property <string> title;
+    in property <float> lo;
+    in property <float> hi;
+    in property <float> now: -1;
+    in property <float> rise;
+    in property <float> set;
     in property <string> focus-key;
     in property <bool> lit;
     in-out property <int> picked: -1;
-    private property <length> cw: self.width;
-    private property <length> ch: self.height - 72 * Theme.unit * Theme.text-scale;
-    private property <length> top: 36 * Theme.unit;
-    private property <float> range: max(hi - lo, 1);
-    private property <length> step: cw / 24;
-
-    pure function py(t: float) -> length { return top + (ch - top) * (1 - (t - lo) / range); }
-
-    for h[i] in hours: Rectangle {
-        x: i * step + 4 * Theme.unit; width: step - 8 * Theme.unit;
-        y: ch - h.rain * (ch - top); height: h.rain * (ch - top);
-        background: Theme.accent-cyan; opacity: 0.22; border-radius: 6 * Theme.unit;
+    private property <length> u: Theme.unit;
+    private property <bool> has-pick: root.picked >= 0 && root.picked < root.hours.length;
+    private property <WeatherHour> pick: root.hours[max(root.picked, 0)];
+    border-radius: Theme.radius-panel;
+    background: Theme.glass;
+    border-width: 1 * root.u;
+    border-color: Theme.border;
+    clip: true;
+    HorizontalLayout {
+        x: 18 * root.u;
+        y: 12 * root.u;
+        width: root.width - 36 * root.u;
+        height: 24 * root.u * Theme.text-scale;
+        spacing: 10 * root.u;
+        Text { text: "24 giờ"; color: Theme.text; font-size: Theme.type-card-title; font-weight: 600; vertical-alignment: center; }
+        Text { text: root.title; color: Theme.text-dim; font-size: Theme.type-caption; vertical-alignment: center; }
+        Rectangle { horizontal-stretch: 1; }
+        Text {
+            text: root.has-pick
+                ? root.pick.label + " · " + round(root.pick.temp) + "° · mưa " + round(root.pick.rain * 100) + "% · gió " + root.pick.wind
+                : "Chạm một giờ để xem chi tiết";
+            color: root.has-pick ? Theme.text : Theme.text-dim;
+            font-size: Theme.type-caption;
+            vertical-alignment: center;
+            overflow: elide;
+        }
     }
-    for h[i] in hours: Path {
-        width: root.cw; height: root.height;
-        viewbox-width: self.width / 1px; viewbox-height: self.height / 1px;
-        stroke: Theme.warm; stroke-width: 3 * Theme.unit;
-        visible: i < hours.length - 1;
-        commands: "M " + ((i + 0.5) * step / 1px) + " " + (py(h.temp) / 1px)
-            + " C " + ((i + 1) * step / 1px) + " " + (py(h.temp) / 1px) + " " + ((i + 1) * step / 1px) + " " + (py(hours[min(i + 1, hours.length - 1)].temp) / 1px)
-            + " " + ((i + 1.5) * step / 1px) + " " + (py(hours[min(i + 1, hours.length - 1)].temp) / 1px);
-    }
-    for h[i] in hours: Rectangle {
-        property <bool> on: i == root.picked || h.key == root.focus-key;
-        property <bool> peak: h.peak;
-        x: (i + 0.5) * step - self.width / 2; y: py(h.temp) - self.height / 2;
-        width: on ? 16 * Theme.unit : (peak ? 12 * Theme.unit : 6 * Theme.unit); height: self.width; border-radius: self.width / 2;
-        background: peak || on ? Theme.warm : Theme.text;
-        border-width: on && root.lit ? 3 * Theme.unit : 0px; border-color: #ffffff;
-        animate width { duration: 150ms; }
-        if peak: Text { x: (self.width - parent.width) / -2; y: -26 * Theme.unit * Theme.text-scale; width: 60 * Theme.unit; text: h.temp + "°"; color: Theme.warm; font-size: Theme.type-caption; horizontal-alignment: center; }
-    }
-    for h[i] in hours: Text {
-        x: i * step; width: step; y: root.height - 58 * Theme.unit * Theme.text-scale;
-        text: mod(i, 6) == 0 ? h.label : ""; color: Theme.text-dim; font-size: Theme.type-caption;
-        horizontal-alignment: center;
-    }
-    for h[i] in hours: TouchArea {
-        x: i * step; width: step; y: 0; height: ch + 20 * Theme.unit;
-        clicked => { root.picked = i; }
-    }
-    // Chi tiết giờ đã chạm
-    Text {
-        y: root.height - 26 * Theme.unit * Theme.text-scale; width: root.width;
-        text: root.picked >= 0 && root.picked < hours.length
-            ? hours[root.picked].label + " · " + hours[root.picked].temp + "° · mưa " + round(hours[root.picked].rain * 100) + "% · gió " + hours[root.picked].wind
-            : "Chạm một điểm để xem chi tiết giờ";
-        color: Theme.text-dim; font-size: Theme.type-caption; horizontal-alignment: center; overflow: elide;
+    HoursPlot {
+        x: 14 * root.u;
+        y: 40 * root.u * Theme.text-scale;
+        width: root.width - 28 * root.u;
+        height: root.height - self.y - 10 * root.u;
+        hours: root.hours;
+        lo: root.lo;
+        hi: root.hi;
+        now: root.now;
+        rise: root.rise;
+        set: root.set;
+        focus-key: root.focus-key;
+        lit: root.lit;
+        picked <=> root.picked;
     }
 }

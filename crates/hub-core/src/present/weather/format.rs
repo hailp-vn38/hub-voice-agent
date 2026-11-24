@@ -110,3 +110,11 @@ pub(super) fn number(value: Option<f32>) -> String {
 pub(super) fn clock(value: &Option<String>) -> Option<String> {
     value.as_deref()?.get(11..16).map(str::to_owned)
 }
+
+/// "2026-11-23T06:15" → 0.26 (phần của ngày, cùng thang với day-phase của StatusBar).
+pub(super) fn day_phase(value: &Option<String>) -> Option<f32> {
+    let time = value.as_deref()?;
+    let hour: f32 = time.get(11..13)?.parse().ok()?;
+    let minute: f32 = time.get(14..16)?.parse().ok()?;
+    Some((hour * 60.0 + minute) / 1440.0)
+}

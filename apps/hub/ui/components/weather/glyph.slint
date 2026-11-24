@@ -1,0 +1,134 @@
+import { Theme } from "../../theme.slint";
+
+// Mặt trời (ngày) hoặc trăng khuyết (đêm), toạ độ viewbox 100×100.
+component SunMoon inherits Rectangle {
+    in property <float> t;
+    in property <bool> is-day;
+    if root.is-day: Rectangle {
+        background: @radial-gradient(circle, Theme.warm.with-alpha(0.45) 0%, Theme.warm.with-alpha(0) 70%);
+        transform-scale: 1 + 0.06 * sin(root.t / 9 * 1deg);
+    }
+    if root.is-day: Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        stroke: Theme.warm;
+        stroke-width: parent.width * 0.06;
+        commands: "M 80 50 L 91 50 M 71.2 71.2 L 79 79 M 50 80 L 50 91 M 28.8 71.2 L 21 79 M 20 50 L 9 50 M 28.8 28.8 L 21 21 M 50 20 L 50 9 M 71.2 28.8 L 79 21";
+        transform-rotation: root.t / 40 * 1deg;
+    }
+    if root.is-day: Rectangle {
+        x: parent.width * 0.27;
+        y: self.x;
+        width: parent.width * 0.46;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: @radial-gradient(circle, Theme.warm.brighter(0.7) 0%, Theme.warm 80%);
+    }
+    if !root.is-day: Rectangle {
+        background: @radial-gradient(circle, Theme.accent-cyan.with-alpha(0.22) 0%, Theme.accent-cyan.with-alpha(0) 65%);
+        opacity: 0.7 + 0.3 * sin(root.t / 14 * 1deg);
+    }
+    if !root.is-day: Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        fill: @linear-gradient(135deg, Theme.text 0%, Theme.text-dim 100%);
+        commands: "M 47.2 20.1 A 30 30 0 1 0 77.4 62.3 A 26 26 0 0 1 47.2 20.1 Z";
+    }
+}
+
+// Biểu tượng thời tiết vẽ vector, chuyển động nhẹ khi `live`.
+// kind: sun, cloud (nắng xen mây), fog, rain, snow, storm; khác: mây mờ.
+export component WeatherGlyph inherits Rectangle {
+    in property <string> kind;
+    in property <bool> is-day: true;
+    in property <bool> live: true;
+    in property <length> size: 48px;
+    private property <float> t: root.live ? animation-tick() / 1ms : 0;
+    private property <bool> wet: root.kind == "rain" || root.kind == "storm" || root.kind == "snow";
+    private property <bool> clouded: root.kind != "sun" && root.kind != "fog";
+    private property <float> lift: root.wet ? -0.12 : 0;
+    width: root.size;
+    height: root.size;
+
+    if root.kind == "sun": SunMoon { t: root.t; is-day: root.is-day; }
+    if root.kind == "cloud": SunMoon {
+        x: 0;
+        y: 0;
+        width: parent.width * 0.68;
+        height: self.width;
+        t: root.t;
+        is-day: root.is-day;
+    }
+
+    // Mây: trôi qua lại vài đơn vị.
+    if root.clouded: Path {
+        x: parent.width * (0.02 * sin(root.t / 18 * 1deg));
+        y: parent.height * root.lift;
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        opacity: root.kind == "cloud" || root.wet ? 1 : 0.55;
+        fill: root.kind == "storm"
+            ? @linear-gradient(180deg, Theme.text-dim 0%, Theme.border 100%)
+            : root.wet
+                ? @linear-gradient(180deg, Theme.text 0%, Theme.text-dim 100%)
+                : @linear-gradient(180deg, Theme.text 0%, Theme.text.mix(Theme.text-dim, 0.6) 100%);
+        commands: "M 27 80 C 13 80 7 69 10 59 C 13 50 21 46 30 47 C 33 34 44 26 57 28 C 70 30 78 40 78 50 C 88 50 95 58 94 67 C 93 75 86 80 78 80 Z";
+    }
+
+    // Mưa: ba vệt rơi; tuyết: ba bông rơi chậm.
+    if root.kind == "rain" || root.kind == "storm": Rectangle {
+        for i in 3: Rectangle {
+            property <float> fall: root.live ? mod(root.t / 9 + i * 37, 100) / 100 : 0.4;
+            x: parent.width * (0.3 + i * 0.17 - 0.06 * self.fall);
+            y: parent.height * (0.7 + 0.22 * self.fall);
+            width: parent.width * 0.05;
+            height: parent.height * 0.14;
+            border-radius: self.width / 2;
+            background: Theme.accent-cyan;
+            opacity: 1 - self.fall * 0.8;
+            visible: root.kind == "rain" || i != 1;
+            transform-rotation: 18deg;
+        }
+    }
+    if root.kind == "snow": Rectangle {
+        for i in 3: Rectangle {
+            property <float> fall: root.live ? mod(root.t / 22 + i * 33, 100) / 100 : 0.4;
+            x: parent.width * (0.3 + i * 0.17 + 0.03 * sin((root.t / 8 + i * 90) * 1deg));
+            y: parent.height * (0.7 + 0.22 * self.fall);
+            width: parent.width * 0.08;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: Theme.text;
+            opacity: 1 - self.fall * 0.7;
+        }
+    }
+
+    // Dông: tia chớp nháy.
+    if root.kind == "storm": Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        fill: Theme.warm;
+        opacity: root.live && mod(root.t, 2600) < 140 ? 0.35 : 1;
+        commands: "M 54 60 L 42 82 L 51 82 L 45 99 L 64 74 L 54 74 L 60 60 Z";
+    }
+
+    // Sương mù: ba dải trượt ngược nhau.
+    if root.kind == "fog": Rectangle {
+        for i in 3: Rectangle {
+            x: parent.width * (0.12 + mod(i, 2) * 0.1 + 0.05 * sin((root.t / 12 + i * 120) * 1deg));
+            y: parent.height * (0.34 + i * 0.16);
+            width: parent.width * (i == 1 ? 0.62 : 0.68);
+            height: parent.height * 0.08;
+            border-radius: self.height / 2;
+            background: Theme.text.with-alpha(0.85 - i * 0.2);
+        }
+    }
+}

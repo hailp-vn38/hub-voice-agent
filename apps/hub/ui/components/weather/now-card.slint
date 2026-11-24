@@ -1,0 +1,61 @@
+import { Theme } from "../../theme.slint";
+import { WeatherNow, WeatherDay } from "../../contract/weather.slint";
+import { WeatherGlyph } from "glyph.slint";
+import { SunArc } from "sun-arc.slint";
+import { AqiGauge } from "gauges.slint";
+
+// Thẻ trái: bầu trời lúc này. Biểu tượng động + nhiệt độ lớn, cung mặt trời, thang AQI.
+export component NowCard inherits Rectangle {
+    in property <WeatherNow> now;
+    in property <WeatherDay> today;
+    in property <bool> is-day;
+    in property <float> phase;
+    in property <bool> aqi-lit;
+    private property <length> u: Theme.unit;
+    border-radius: Theme.radius-panel;
+    background: @linear-gradient(160deg, (root.is-day ? Theme.warm : Theme.accent).with-alpha(0.18) 0%, Theme.glass 45%);
+    border-width: 1 * root.u;
+    border-color: Theme.border;
+    clip: true;
+
+    VerticalLayout {
+        padding: 20 * root.u;
+        spacing: 6 * root.u;
+        HorizontalLayout {
+            spacing: 4 * root.u;
+            alignment: start;
+            WeatherGlyph { size: 132 * root.u; kind: root.now.icon; is-day: root.is-day; }
+            Text {
+                text: root.now.temp == "" ? "--°" : root.now.temp;
+                color: Theme.text;
+                font-size: Theme.type-clock * 1.35;
+                font-weight: 200;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            text: root.now.summary;
+            color: Theme.text;
+            font-size: Theme.type-section;
+            font-weight: 600;
+            overflow: elide;
+        }
+        HorizontalLayout {
+            spacing: 14 * root.u;
+            alignment: start;
+            if root.today.high-text != "": Text { text: "↑ " + root.today.high-text; color: Theme.warm; font-size: Theme.type-body; font-weight: 600; }
+            if root.today.low-text != "": Text { text: "↓ " + root.today.low-text; color: Theme.accent-cyan; font-size: Theme.type-body; font-weight: 600; }
+            if root.now.feels != "": Text { text: "Cảm giác " + root.now.feels; color: Theme.text-dim; font-size: Theme.type-body; overflow: elide; }
+        }
+        SunArc {
+            vertical-stretch: 1;
+            min-height: 90 * root.u;
+            rise: root.now.sunrise-phase;
+            set: root.now.sunset-phase;
+            phase: root.phase;
+            rise-text: root.now.sunrise == "" ? "--:--" : root.now.sunrise;
+            set-text: root.now.sunset == "" ? "--:--" : root.now.sunset;
+        }
+        AqiGauge { vertical-stretch: 0; aqi: root.now.aqi; level: root.now.aqi-level; tint: root.now.aqi-color; lit: root.aqi-lit; }
+    }
+}

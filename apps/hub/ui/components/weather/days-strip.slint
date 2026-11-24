@@ -1,0 +1,76 @@
+import { Theme } from "../../theme.slint";
+import { WeatherDay } from "../../contract/weather.slint";
+import { WeatherGlyph } from "glyph.slint";
+
+// Dải 7 ngày: mỗi ngày một cột, thanh nhiệt dọc cùng thang week-min..week-max.
+// Ngày đang chọn: nền accent; ngày mai: nhãn cyan; ngày được Voice nhắc: sáng lên.
+export component DaysStrip inherits Rectangle {
+    in property <[WeatherDay]> days;
+    in property <float> week-min;
+    in property <float> week-max;
+    in property <string> selected;
+    in property <string> focus-key;
+    in property <bool> lit;
+    callback pick(string);
+    private property <length> u: Theme.unit;
+    private property <float> range: max(root.week-max - root.week-min, 1);
+    border-radius: Theme.radius-panel;
+    background: Theme.glass;
+    border-width: 1 * root.u;
+    border-color: Theme.border;
+    clip: true;
+    HorizontalLayout {
+        padding: 8 * root.u;
+        spacing: 6 * root.u;
+        for d in root.days: cell := Rectangle {
+            property <bool> hot: d.key == root.focus-key && root.lit;
+            property <bool> sel: d.key == root.selected;
+            horizontal-stretch: 1;
+            border-radius: Theme.radius-card;
+            background: self.hot ? Theme.text.with-alpha(0.2)
+                : self.sel ? @linear-gradient(180deg, Theme.accent.with-alpha(0.6) 0%, Theme.accent.with-alpha(0.15) 100%)
+                : touch.pressed ? Theme.card : transparent;
+            border-width: 1 * root.u;
+            border-color: self.sel ? Theme.accent : transparent;
+            transform-scale: touch.pressed ? 0.96 : 1;
+            animate background { duration: Theme.anim-state; }
+            animate transform-scale { duration: Theme.anim-tap; }
+            VerticalLayout {
+                padding-top: 8 * root.u;
+                padding-bottom: 8 * root.u;
+                spacing: 4 * root.u;
+                Text {
+                    text: d.label;
+                    color: d.is-tomorrow && !cell.sel ? Theme.accent-cyan : Theme.text;
+                    font-size: Theme.type-body;
+                    font-weight: cell.sel ? 700 : 500;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    WeatherGlyph { size: 40 * root.u; kind: d.icon; live: cell.sel; }
+                }
+                Text { text: d.high-text; color: Theme.text; font-size: Theme.type-body; font-weight: 600; horizontal-alignment: center; }
+                Rectangle {
+                    vertical-stretch: 1;
+                    min-height: 16 * root.u;
+                    Rectangle {
+                        width: 6 * root.u;
+                        border-radius: self.width / 2;
+                        background: Theme.border.with-alpha(0.6);
+                    }
+                    Rectangle {
+                        width: 6 * root.u;
+                        y: (root.week-max - d.high) / root.range * parent.height;
+                        height: max((d.high - d.low) / root.range * parent.height, self.width);
+                        border-radius: self.width / 2;
+                        background: @linear-gradient(180deg, Theme.warm 0%, Theme.accent-cyan 100%);
+                    }
+                }
+                Text { text: d.low-text; color: Theme.text-dim; font-size: Theme.type-caption; horizontal-alignment: center; }
+            }
+            touch := TouchArea { clicked => { root.pick(d.key); } }
+        }
+    }
+}

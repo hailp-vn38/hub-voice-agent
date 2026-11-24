@@ -1,12 +1,14 @@
 import { Theme } from "../theme.slint";
 import { WeatherData } from "../contract/weather.slint";
 import { WeatherBackdrop } from "../components/weather/backdrop.slint";
-import { CurrentColumn } from "../components/weather/current.slint";
-import { HoursChart } from "../components/weather/hours-chart.slint";
-import { DaysColumn } from "../components/weather/days-column.slint";
+import { StatusBar } from "../contract/status.slint";
+import { NowCard } from "../components/weather/now-card.slint";
+import { Metric } from "../components/weather/gauges.slint";
+import { HoursCard } from "../components/weather/hours-chart.slint";
+import { DaysStrip } from "../components/weather/days-strip.slint";
 
-// Màn Thời tiết (Aurora): nền động theo thời tiết phủ lớp tối; Thanh điều hướng trái;
-// ba thẻ kính: hiện tại, biểu đồ 24 giờ, 7 ngày. Toạ độ theo canvas 1280×600 nhân Theme.unit.
+// Màn Thời tiết (Aurora): nền động theo thời tiết phủ lớp tối. Trái: thẻ bầu trời lúc này
+// (biểu tượng động, cung mặt trời, AQI). Phải: hàng chỉ số, vùng nhiệt 24 giờ, dải 7 ngày. Toạ độ theo canvas 1280×600 nhân Theme.unit.
 export component Weather inherits Rectangle {
     private property <length> u: Theme.unit;
     private property <float> cw: self.width / root.u;
@@ -15,8 +17,10 @@ export component Weather inherits Rectangle {
     private property <float> right: root.cw - Theme.pad;
     private property <float> top: Theme.content-top;
     private property <float> bottom: root.ch - Theme.pad;
-    private property <float> cur-w: 280;
-    private property <float> days-w: 330;
+    private property <float> now-w: 372;
+    private property <float> side-x: root.left + root.now-w + Theme.pad;
+    private property <float> metrics-h: 92;
+    private property <float> days-top: root.bottom - 176;
     private property <int> serial: WeatherData.focus-serial;
     private property <bool> lit: false;
     changed serial => { if (WeatherData.focus != "") { root.lit = true; } }
@@ -66,53 +70,65 @@ export component Weather inherits Rectangle {
         }
     }
 
-    CurrentColumn {
+    // Cột trái: bầu trời lúc này.
+    NowCard {
         x: root.left * root.u;
         y: root.top * root.u;
-        width: root.cur-w * root.u;
+        width: root.now-w * root.u;
         height: (root.bottom - root.top) * root.u;
         now: WeatherData.now;
+        today: WeatherData.days[0];
+        is-day: WeatherData.is-day;
+        phase: StatusBar.day-phase;
         aqi-lit: root.lit && WeatherData.focus == "aqi";
     }
 
-    Rectangle {
-        x: (root.left + root.cur-w + Theme.pad) * root.u;
+    // Cột phải: hàng chỉ số, biểu đồ 24 giờ, dải 7 ngày.
+    HorizontalLayout {
+        x: root.side-x * root.u;
         y: root.top * root.u;
-        width: (root.right - root.left - root.cur-w - root.days-w - 2 * Theme.pad) * root.u;
-        height: (root.bottom - root.top) * root.u;
-        border-radius: Theme.radius-panel;
-        background: Theme.glass;
-        border-width: 1 * root.u;
-        border-color: Theme.border;
-        clip: true;
-        Text {
-            x: 18 * root.u;
-            y: 14 * root.u;
-            text: "24 giờ";
-            color: Theme.text;
-            font-size: Theme.type-card-title;
-            font-weight: 600;
+        width: (root.right - root.side-x) * root.u;
+        height: root.metrics-h * root.u;
+        spacing: Theme.pad-len;
+        Metric { label: "Cảm giác như"; value: WeatherData.now.feels; note: "Nhiệt độ cơ thể cảm nhận"; tint: Theme.warm; }
+        Metric { label: "Độ ẩm"; value: WeatherData.now.humidity; note: "Hơi nước trong không khí"; tint: Theme.accent-cyan; }
+        Metric { label: "Gió"; value: WeatherData.now.wind; note: "Tốc độ gió hiện tại"; tint: Theme.done; }
+        Metric {
+            label: "Chỉ số UV";
+            value: WeatherData.now.uv;
+            tint: Theme.accent;
+            scale: WeatherData.now.uv.is-float() ? clamp(WeatherData.now.uv.to-float() / 11, 0, 1) : -1;
+            note: "Chưa có dữ liệu";
         }
-        for d in WeatherData.days: Rectangle { if d.key == WeatherData.selected-day: HoursChart {
-            x: 14 * root.u;
-            y: 30 * root.u;
-            width: parent.width - 28 * root.u;
-            height: parent.height - 36 * root.u;
-            hours: WeatherData.hours;
-            lo: WeatherData.week-min; hi: WeatherData.week-max;
-            focus-key: WeatherData.focus;
-            lit: root.lit;
-        } }
     }
 
-    DaysColumn {
-        x: (root.right - root.days-w) * root.u;
-        y: root.top * root.u;
-        width: root.days-w * root.u;
-        height: (root.bottom - root.top) * root.u;
+    for d in WeatherData.days: Rectangle { if d.key == WeatherData.selected-day: HoursCard {
+        x: root.side-x * root.u;
+        y: (root.top + root.metrics-h + Theme.pad) * root.u;
+        width: (root.right - root.side-x) * root.u;
+        height: (root.days-top - root.top - root.metrics-h - 2 * Theme.pad) * root.u;
+        hours: WeatherData.hours;
+        title: d.label;
+        lo: WeatherData.week-min;
+        hi: WeatherData.week-max;
+        now: d.key == WeatherData.days[0].key ? StatusBar.day-phase : -1;
+        rise: WeatherData.now.sunrise-phase;
+        set: WeatherData.now.sunset-phase;
+        focus-key: WeatherData.focus;
+        lit: root.lit;
+    } }
+
+    DaysStrip {
+        x: root.side-x * root.u;
+        y: root.days-top * root.u;
+        width: (root.right - root.side-x) * root.u;
+        height: (root.bottom - root.days-top) * root.u;
         days: WeatherData.days;
-        week-min: WeatherData.week-min; week-max: WeatherData.week-max;
-        selected: WeatherData.selected-day; focus-key: WeatherData.focus; lit: root.lit;
+        week-min: WeatherData.week-min;
+        week-max: WeatherData.week-max;
+        selected: WeatherData.selected-day;
+        focus-key: WeatherData.focus;
+        lit: root.lit;
         pick(k) => { WeatherData.select-day(k); }
     }
 }
