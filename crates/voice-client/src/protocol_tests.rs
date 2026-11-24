@@ -64,3 +64,9 @@ fn tool_status_and_unknown_frames() {
     assert!(parse(r#"{"type":"tts","state":"later"}"#).is_none());
     assert!(parse(r#"{"type":"mystery"}"#).is_none());
 }
+
+#[test]
+fn llm_segment_becomes_response_text() {
+    let event = parse(r#"{"type":"llm","session_id":"s1","text":"Chào bạn"}"#);
+    assert!(matches!(event, Some(VoiceEvent::TtsText { text }) if text == "Chào bạn"));
+}
