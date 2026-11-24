@@ -144,6 +144,8 @@ pub(crate) fn validate_direct_speech(
 #[serde(tag = "type", rename_all = "snake_case")]
 enum Downlink {
     Stt { text: String },
+    /// Một đoạn câu trả lời của LLM; server gửi frame này thay cho `tts sentence_start`.
+    Llm { text: String },
     Tts(Tts),
     Tool { name: String, state: ToolStateWire },
 }
@@ -200,6 +202,7 @@ enum ToolStateWire {
 pub(crate) fn downlink_event(value: &Value) -> Option<VoiceEvent> {
     let event = match Downlink::deserialize(value).ok()? {
         Downlink::Stt { text } => VoiceEvent::Stt { text },
+        Downlink::Llm { text } => VoiceEvent::TtsText { text },
         Downlink::Tool { name, state } => VoiceEvent::ServerTool {
             name,
             state: match state {
