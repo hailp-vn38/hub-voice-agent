@@ -27,8 +27,7 @@ component SunMoon inherits Rectangle {
         background: @radial-gradient(circle, Theme.warm.brighter(0.7) 0%, Theme.warm 80%);
     }
     if !root.is-day: Rectangle {
-        background: @radial-gradient(circle, Theme.accent-cyan.with-alpha(0.22) 0%, Theme.accent-cyan.with-alpha(0) 65%);
-        opacity: 0.7 + 0.3 * sin(root.t / 14 * 1deg);
+        background: @radial-gradient(circle, Theme.accent-cyan.with-alpha(0.22 * (0.7 + 0.3 * sin(root.t / 14 * 1deg))) 0%, Theme.accent-cyan.with-alpha(0) 65%);
     }
     if !root.is-day: Path {
         width: parent.width;
@@ -66,7 +65,7 @@ export component WeatherGlyph inherits Rectangle {
 
     // Mây: trôi qua lại vài đơn vị.
     if root.clouded: Path {
-        x: parent.width * (0.02 * sin(root.t / 18 * 1deg));
+        x: round(parent.width * (0.02 * sin(root.t / 18 * 1deg)) / 1px) * 1px;
         y: parent.height * root.lift;
         width: parent.width;
         height: parent.height;
