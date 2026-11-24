@@ -4,31 +4,53 @@ import { Menu } from "../contract/menu.slint";
 import { Backdrop } from "../components/home/backdrop.slint";
 import { TileFrame } from "../components/home/quick-tile.slint";
 
-struct AppTile { icon: image, name: string, info: string, screen: Screen }
+struct AppTile { icon: image, name: string, info: string, tint: color, screen: Screen }
 
 component AppTileView inherits TileFrame {
     in property <AppTile> app;
     tapped => { Nav.navigate(root.app.screen); }
+    background: @linear-gradient(135deg, root.app.tint.with-alpha(0.19) 0%, Theme.glass 58%);
+    border-color: root.app.tint.with-alpha(0.32);
+    clip: true;
     Rectangle {
-        x: 20 * root.u;
-        y: 20 * root.u;
-        width: 56 * root.u;
-        height: 56 * root.u;
-        border-radius: Theme.radius-s;
-        background: Theme.accent.with-alpha(0.25);
+        x: parent.width - 76 * root.u;
+        y: -38 * root.u;
+        width: 130 * root.u;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: root.app.tint.with-alpha(0.07);
+    }
+    Rectangle {
+        x: 18 * root.u;
+        y: 18 * root.u;
+        width: 60 * root.u;
+        height: 60 * root.u;
+        border-radius: 19 * root.u;
+        background: root.app.tint.with-alpha(0.16);
+        border-width: 1 * root.u;
+        border-color: root.app.tint.with-alpha(0.25);
         Image {
             width: 32 * root.u;
             height: 32 * root.u;
             source: root.app.icon;
-            colorize: Theme.accent-cyan;
+            colorize: root.app.tint;
         }
     }
+    Image {
+        x: parent.width - 38 * root.u;
+        y: 22 * root.u;
+        width: 18 * root.u;
+        height: 18 * root.u;
+        source: @image-url("../../assets/home/icons/arrow-right.png");
+        colorize: root.app.tint;
+        opacity: 0.75;
+    }
     VerticalLayout {
-        x: 20 * root.u;
-        width: parent.width - 40 * root.u;
-        padding-bottom: 18 * root.u;
+        x: 18 * root.u;
+        width: parent.width - 36 * root.u;
+        padding-bottom: 17 * root.u;
         alignment: end;
-        spacing: 4 * root.u;
+        spacing: 6 * root.u;
         Text {
             text: root.app.name;
             color: Theme.text;
@@ -37,7 +59,7 @@ component AppTileView inherits TileFrame {
             overflow: elide;
         }
         Text {
-            text: root.app.info;
+            text: root.app.info == "" ? "Mở ứng dụng" : root.app.info;
             color: Theme.text-dim;
             font-size: Theme.type-body;
             overflow: elide;
@@ -57,14 +79,14 @@ export component MenuScreen inherits Rectangle {
     private property <float> tw: (root.cw - Theme.pad - root.gx - root.gap * 3) / 4;
     private property <float> th: (root.ch - Theme.pad - root.gy - root.gap) / 2;
     private property <[AppTile]> apps: [
-        { icon: @image-url("../../assets/home/icons/sun.png"), name: "Thời tiết", info: Menu.weather, screen: Screen.weather },
-        { icon: @image-url("../../assets/home/icons/calendar.png"), name: "Lịch", info: Menu.calendar, screen: Screen.calendar },
-        { icon: @image-url("../../assets/home/icons/home.png"), name: "Nhà", info: Menu.home, screen: Screen.home },
-        { icon: @image-url("../../assets/home/icons/timer.png"), name: "Hẹn giờ", info: Menu.timers, screen: Screen.timers },
-        { icon: @image-url("../../assets/home/icons/lantern.png"), name: "Ngày đặc biệt", info: Menu.countdowns, screen: Screen.countdowns },
-        { icon: @image-url("../../assets/home/icons/sparkle.png"), name: "Reminder", info: Menu.reminders, screen: Screen.reminders },
-        { icon: @image-url("../../assets/icons/photo.svg"), name: "Ảnh", info: Menu.photos, screen: Screen.photos },
-        { icon: @image-url("../../assets/home/icons/settings.png"), name: "Setting", info: Menu.settings, screen: Screen.settings },
+        { icon: @image-url("../../assets/home/icons/sun.png"), name: "Thời tiết", info: Menu.weather, tint: Theme.warm, screen: Screen.weather },
+        { icon: @image-url("../../assets/home/icons/calendar.png"), name: "Lịch", info: Menu.calendar, tint: Theme.accent-cyan, screen: Screen.calendar },
+        { icon: @image-url("../../assets/home/icons/home.png"), name: "Nhà", info: Menu.home, tint: Theme.done, screen: Screen.home },
+        { icon: @image-url("../../assets/home/icons/timer.png"), name: "Hẹn giờ", info: Menu.timers, tint: Theme.warm, screen: Screen.timers },
+        { icon: @image-url("../../assets/home/icons/lantern.png"), name: "Ngày đặc biệt", info: Menu.countdowns, tint: Theme.error, screen: Screen.countdowns },
+        { icon: @image-url("../../assets/icons/bell.svg"), name: "Nhắc nhở", info: Menu.reminders, tint: Theme.accent-cyan, screen: Screen.reminders },
+        { icon: @image-url("../../assets/icons/photo.svg"), name: "Ảnh", info: Menu.photos, tint: Theme.done, screen: Screen.photos },
+        { icon: @image-url("../../assets/home/icons/settings.png"), name: "Cài đặt", info: Menu.settings, tint: Theme.text-dim, screen: Screen.settings },
     ];
 
     Backdrop { dim: 0.35; }
@@ -76,6 +98,17 @@ export component MenuScreen inherits Rectangle {
         color: Theme.text;
         font-size: Theme.type-page-title;
         font-weight: 600;
+        vertical-alignment: center;
+    }
+    Text {
+        x: (root.cw - Theme.pad - 120) * root.u;
+        y: Theme.frame-top * root.u;
+        width: 120 * root.u;
+        height: 40 * root.u;
+        text: "8 ứng dụng";
+        color: Theme.text-dim;
+        font-size: Theme.type-body;
+        horizontal-alignment: right;
         vertical-alignment: center;
     }
     for a[i] in root.apps: AppTileView {
