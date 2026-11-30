@@ -2,4 +2,3 @@ target/
 models/
 .data/
 .env
-reference
