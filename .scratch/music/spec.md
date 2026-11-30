@@ -18,7 +18,7 @@ Tham khảo: `reference/ytm-rs-main` (ghi chú khám phá trong hội thoại 20
 
 ## 1. Quyết định cần chốt trước khi code
 
-1. **ytm-rs chỉ để tham khảo** (đã chốt 2026-11-30). Hub tự viết code; mọi chỗ ghi "theo ytm-rs" nghĩa là theo cách làm (hình dạng request InnerTube, itag, chiến lược buffer), không chép hoặc dịch sát code của nó (ytm-rs là GPL-3.0). `reference/` không được commit vào repo, nên mọi hằng số và quy tắc agent cần (profile client, `params` tìm kiếm, cách suy host dự phòng…) được ghi thẳng trong ticket; ticket không bắt mở ytm-rs.
+1. **ytm-rs chỉ để tham khảo** (đã chốt 2026-11-30). Hub tự viết code; mọi chỗ ghi "theo ytm-rs" nghĩa là theo cách làm (hình dạng request InnerTube, itag, chiến lược buffer).
 2. **Crate thứ tư** `crates/music`: đã chốt ở [ADR 0016](../../docs/adr/0016-music-crate.md) (sửa ADR 0001).
 3. **Nhạc và wake word khi không có AEC** (ADR 0005). Loa phát nhạc làm wake word khó nghe và STT thu cả nhạc. Spec chọn: giảm nhạc khi nghe, xem §6. Phải đo trên máy thật trước khi chốt mức giảm ([ticket 15](issues/15-device-measurements.md)).
 

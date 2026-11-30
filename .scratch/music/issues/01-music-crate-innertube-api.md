@@ -16,7 +16,7 @@ Spec: [../spec.md](../spec.md) §4 · [ADR 0016](../../../docs/adr/0016-music-cr
   - Retry ẩn danh: lỗi 403/429/5xx/mạng thì thử lại tối đa 3 lần, chờ 0,5 / 1,5 / 3 s cộng jitter. Lỗi 400 hoặc lần thử cuối thì đọc lại trang để lấy visitor ID mới.
   - `visitor_data(fresh)` dùng chung trong crate cho ticket 03.
 
-Mọi hằng số cần dùng đã ghi trong ticket. `reference/ytm-rs-main` (GPL-3.0, không commit vào repo, có thể không có trong worktree) chỉ để đọc thêm nếu có; không chép code. Bỏ toàn bộ phần session/đăng nhập.
+Mọi hằng số cần dùng đã ghi trong ticket. Bỏ toàn bộ phần session/đăng nhập.
 
 ## Nghiệm thu
 
