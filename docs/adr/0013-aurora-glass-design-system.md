@@ -13,6 +13,7 @@ Kích thước theo **đơn vị thiết kế** `Theme.unit` = 1 px của canvas
 - **Font**: giữ Be Vietnam Pro thay vì Inter / Noto Sans. Font này hiển thị dấu tiếng Việt tốt và đã đóng gói sẵn. App chỉ có Regular và SemiBold, nên đồng hồ "light" hiện ở nét Regular.
 - **Bộ icon**: dùng bộ icon outline bo tròn của `docs/smart-hub-home`. Màn chưa chuyển vẫn dùng Tabler (cũng là outline 2px) cho tới khi được làm lại. Ảnh chưa có icon trong bộ mới nên tạm dùng Tabler.
 - **Bố cục**: mới có bố cục ngang có thanh điều hướng trái. Các bố cục compact, vuông (điều hướng ở đáy, lưới 3 cột) và dọc chưa làm.
+- **Màn Đang phát**: phủ toàn màn, không thanh điều hướng, không thanh trạng thái ([ADR 0017](0017-full-screen-now-playing.md)). Vẫn dùng token `Theme` và `Theme.unit`.
 
 ## Considered Options
 

@@ -9,4 +9,5 @@ UI dùng Slint với backend `linuxkms` và renderer FemtoVG (OpenGL ES) trên m
 ## Consequences
 
 - Hiệu ứng chỉ dùng transform, opacity, gradient; không blur toàn màn (GPU tích hợp yếu). Đo fps trên máy thật trước khi chốt hiệu ứng.
+  - Ngoại lệ: [ADR 0017](0017-full-screen-now-playing.md) cho màn Đang phát có nền động toàn màn chạy liên tục (vẫn không blur, không shader).
 - Backend, cảm ứng thật và fps chỉ kiểm chứng được trên máy tính bảng.

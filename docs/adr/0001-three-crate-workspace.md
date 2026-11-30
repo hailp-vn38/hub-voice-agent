@@ -10,4 +10,6 @@ Type Voice Protocol định nghĩa lại trong `voice-client`, không dùng chun
 
 ## Consequences
 
+- [ADR 0016](0016-music-crate.md) thêm crate thứ tư `music`; quy tắc phụ thuộc một chiều giữ nguyên.
+
 - Thêm code vào `hub-core` mà kéo theo thư viện hệ thống (ALSA, DRM, EGL…) là phá quy tắc này; code đó thuộc `apps/hub`, đặt sau một port.
